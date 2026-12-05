@@ -86,16 +86,16 @@ Discretionary,Discretionary D,Products & Services,Hobbies & Interests D,Plushies
 Discretionary,Discretionary D,Products & Services,Hobbies & Interests D,Books,Books
 Discretionary,Discretionary D,Products & Services,Hobbies & Interests D,Gardening,Gardening
 Discretionary,Discretionary D,Products & Services,Hobbies & Interests D,Cosmetics,Cosmetics
-Discretionary,Discretionary,Products & Services,Hobbies & Interests D,Games D,Games D
+Discretionary,Discretionary D,Products & Services,Hobbies & Interests D,Games D,Games D
 Discretionary,Discretionary,Products & Services,Hobbies & Interests B,Peripherals B,Peripherals B
 Discretionary,Discretionary,Products & Services,Hobbies & Interests B,Leisure,Leisure
 Discretionary,Discretionary,Products & Services,Hobbies & Interests B,Subscriptions,Subscriptions
-Discretionary,Discretionary,Products & Services,Gifts D,Gifts D,Dasha
-Discretionary,Discretionary,Products & Services,Gifts D,Gifts D,Gifts D
-Discretionary,Discretionary,Products & Services,Gifts D,Gifts D,Gift D
-Discretionary,Discretionary,Products & Services,Gifts P,Gifts P,Pedro
-Discretionary,Discretionary,Products & Services,Gifts P,Gifts P,Gifts P
-Discretionary,Discretionary,Products & Services,Gifts P,Gifts P,Gift P
+Discretionary,Discretionary D,Products & Services,Gifts D,Gifts D,Dasha
+Discretionary,Discretionary D,Products & Services,Gifts D,Gifts D,Gifts D
+Discretionary,Discretionary D,Products & Services,Gifts D,Gifts D,Gift D
+Discretionary,Discretionary P,Products & Services,Gifts P,Gifts P,Pedro
+Discretionary,Discretionary P,Products & Services,Gifts P,Gifts P,Gifts P
+Discretionary,Discretionary P,Products & Services,Gifts P,Gifts P,Gift P
 Discretionary,Discretionary,Products & Services,Gifts (famiy & friends),Parents,Parents
 Discretionary,Discretionary,Products & Services,Gifts (famiy & friends),Family,Other people
 Discretionary,Discretionary,Products & Services,Gifts (famiy & friends),Family,Family
@@ -111,7 +111,7 @@ Discretionary,Discretionary P,Products & Services,Gifts (famiy & friends),Family
 Discretionary,Discretionary P,Products & Services,Gifts (famiy & friends),Family,Family P
 Discretionary,Discretionary P,Products & Services,Gifts (famiy & friends),Friends,Friends P
 Discretionary,Discretionary P,Products & Services,Gifts (famiy & friends),Friends,Others P
-Discretionary,Discretionary,Products & Services,Work related,Office supplies,Office materials
+Discretionary,Discretionary D,Products & Services,Work related,Office supplies,Office materials
 Discretionary,Discretionary,Products & Services,Work related,Office supplies,Printing
 Discretionary,Discretionary,Products & Services,Work related,Education,Education
 Discretionary,Discretionary,Health,Routine,Other doctors,Doctor
