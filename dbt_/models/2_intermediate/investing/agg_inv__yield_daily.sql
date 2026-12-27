@@ -37,7 +37,14 @@ first_day as (
     from daily_aggregates
 ),
 
-{% if is_incremental() %}
+{#
+    Carry-over only needs the table to exist, not is_incremental(): a full refresh runs every batch after the
+    first against the table that the earlier batches have just written, so it needs the seed too.
+#}
+{% set existing_relation = adapter.get_relation(
+    database=this.database, schema=this.schema, identifier=this.identifier
+) %}
+{% if existing_relation is not none %}
 -- last day of the previous batch, from the existing table (not written to the output)
 seed_balances as (
     select

@@ -23,7 +23,7 @@ def execute_query(query_name, code=False, mode='select', target_db='prod'):
         user=os.getenv('DB_USER'),
         password=os.getenv('DB_PASSWORD'),
         database=os.getenv('DB_DATABASE') if target_db == 'prod' else os.getenv('DB_DATABASE_DEV'),
-        port=5433
+        port=int(os.getenv('DB_PORT', '5433'))
     )
 
     if not code:
@@ -122,7 +122,7 @@ def insert_df(df, table, keys=None, merge=True, target_db='prod'):
     query = generate_insert_query(df, table, keys, merge)
     query_dir = Path('queries')
     query_dir.mkdir(exist_ok=True)
-    with open(query_dir / 'debug_query.sql', 'w+') as f:
+    with open(query_dir / 'debug_query.sql', 'w+', encoding='utf-8') as f:
         f.write(query)
     execute_query(query, code=True, mode='write', target_db=target_db)
 

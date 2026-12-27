@@ -4,4 +4,4 @@ seeds:
   - name: simulation_set_rates
     config:
       column_types:
-        simulation_set: bigint
+        simulation_set: varchar

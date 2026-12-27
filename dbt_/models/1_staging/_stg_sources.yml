@@ -102,7 +102,7 @@ sources:
           - name: calendar_date
             data_type: date
           - name: simulation_set
-            data_type: integer
+            data_type: character varying
           - name: transaction_type
             data_type: character varying
           - name: budget_level

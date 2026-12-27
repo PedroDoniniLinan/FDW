@@ -33,7 +33,7 @@ balance_rows as (
     select
         calendar_date,
         'Actuals' as label,
-        null::integer as simulation_set,
+        null::text as simulation_set,
         sum(balance) as balance
     from actual_balances
     group by calendar_date

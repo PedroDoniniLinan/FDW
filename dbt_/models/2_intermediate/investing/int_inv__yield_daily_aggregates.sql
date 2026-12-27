@@ -13,6 +13,7 @@ balances as (
         balance
     from {{ ref('fct_blc__balances_daily') }}
     where currency != 'Original'
+        and account is distinct from 'Nubank C'
 ),
 
 transactions as (
@@ -25,6 +26,7 @@ transactions as (
         amount
     from {{ ref('fct_trx__transactions_fiat_daily') }}
     where currency != 'Original'
+        and account is distinct from 'Nubank C'
 ),
 
 categories as (

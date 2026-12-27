@@ -16,7 +16,7 @@ models:
         tests:
           - not_null
       - name: simulation_set
-        data_type: integer
+        data_type: character varying
       - name: balance
         data_type: double precision
 
@@ -220,3 +220,24 @@ models:
         description: "{{ doc('balance') }}"
         tests:
           - not_null
+      - name: total_expenses_12m
+        data_type: double precision
+        description: >
+          Total expenses in the balance currency over the 12 full months before
+          the balance month. Same value for every row of a currency and month.
+      - name: total_expenses_12m_latest
+        data_type: double precision
+        description: >
+          Total expenses in the balance currency over the 12 full months before
+          the latest balance month of that currency. Same value for every row
+          of a currency, regardless of calendar_date.
+      - name: balance_to_expenses_12m
+        data_type: double precision
+        description: >
+          Balance divided by total_expenses_12m. Null when there are no
+          expenses in the window. Only meaningful within a single currency.
+      - name: balance_to_expenses_12m_latest
+        data_type: double precision
+        description: >
+          Balance divided by total_expenses_12m_latest. Null when there are no
+          expenses in the window. Only meaningful within a single currency.

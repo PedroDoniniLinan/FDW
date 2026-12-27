@@ -27,7 +27,7 @@ $ready = $false
 
 while ($attempt -lt $maxAttempts -and -not $ready) {
     $attempt++
-    $result = docker-compose exec -T db pg_isready -U donini 2>&1
+    $result = docker-compose exec -T db sh -c 'pg_isready -U $POSTGRES_USER' 2>&1
     if ($LASTEXITCODE -eq 0) {
         $ready = $true
         Write-Host "PostgreSQL is ready!" -ForegroundColor Green
@@ -41,5 +41,5 @@ if (-not $ready) {
     Write-Host "`nWarning: PostgreSQL did not become ready in time" -ForegroundColor Yellow
 } else {
     Write-Host "Running SQL command..." -ForegroundColor Green
-    docker-compose exec db psql -U donini -d prod -c "\dn"
+    docker-compose exec db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -c "\dn"'
 }

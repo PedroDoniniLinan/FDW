@@ -11,7 +11,7 @@ dbt_:
       password: "{{ env_var('DB_PASSWORD') }}"
       database: "{{ env_var('DB_DATABASE') }}"
       schema: silver
-      port: 5433
+      port: "{{ env_var('DB_PORT', '5433') | int }}"
     dev:
       type: postgres
       host: "{{ env_var('DB_HOST') }}"
@@ -19,7 +19,7 @@ dbt_:
       password: "{{ env_var('DB_PASSWORD') }}"
       database: "{{ env_var('DB_DATABASE_DEV') }}"
       schema: silver
-      port: 5433
+      port: "{{ env_var('DB_PORT', '5433') | int }}"
     ci:
       type: postgres
       host: localhost

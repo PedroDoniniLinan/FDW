@@ -269,7 +269,8 @@ records, or identify when a specific row was last touched by a dbt run.
 
 {% docs simulation_set %}
 
-Identifier for a group of projection scenarios run together. Each simulation set
+Name of a projection scenario, stored as text (its key in `SCENARIOS` in
+`dags/projection_rules/model.py`, for example `10%/Mista 1 ano`). Each simulation set
 represents a distinct set of assumptions used to model future financial outcomes,
 allowing comparison between different projection runs.
 
@@ -431,5 +432,28 @@ spending intensity relative to income.
 
 Ratio of investment income to work-derived income, used to assess reliance on
 investment returns versus active employment income.
+
+{% enddocs %}
+
+{% docs opening_balance %}
+
+Balance at the start of the period, that is the balance at the end of the previous
+day. Zero when no balance existed before the period. Together with apport and gain
+it explains the period-end balance: opening_balance + apport + gain = balance.
+
+{% enddocs %}
+
+{% docs apport %}
+
+Fiat added to (positive) or removed from (negative) the balance during the period
+through exchanges and external income and expenses. Computed as the residual of the
+balance change after gain, so it also absorbs rounding drift and missing exchange rates.
+
+{% enddocs %}
+
+{% docs gain %}
+
+Change in value during the period from price changes on held units, plus income that
+is not work or other-sources income (for example bond coupons, dividends and interest).
 
 {% enddocs %}

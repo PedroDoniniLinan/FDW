@@ -1,11 +1,93 @@
 version: 2
 
 models:
+  - name: agg_inv__balance_movements_eop
+    description: >
+      Balance movements aggregated across day, week, month, quarter, year and total
+      (whole history) grains, per currency, financial levels 1-2 and budget levels 1-3.
+      Long format: each period has one row per metric (opening_balance, apport, gain,
+      balance), so opening_balance + apport + gain = balance.
+      Apport is the net fiat added or removed through exchanges and external income
+      and expenses (a residual, so it also absorbs rounding drift). Gain is the price
+      change on held units plus income that is not work or other-sources income (bond
+      coupons, dividends, interest). Negative and zero balances are kept. Currencies
+      BRL, USD and EUR only. Assets without a category are excluded upstream.
+      **Event time**: calendar_date
+    columns:
+      - name: grain_id
+        data_type: uuid
+        description: "{{ doc('grain_id') }}"
+        tests:
+          - not_null
+          - unique
+      - name: calendar_date
+        data_type: date
+        description: "{{ doc('calendar_date') }}"
+        tests:
+          - not_null
+      - name: time_grain
+        data_type: text
+        description: "{{ doc('time_grain') }}"
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["day", "week", "month", "quarter", "year", "total"]
+      - name: currency
+        data_type: text
+        description: "{{ doc('currency') }}"
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["BRL", "USD", "EUR"]
+      - name: financial_level_1
+        data_type: text
+        description: "{{ doc('financial_level_1') }}"
+        tests:
+          - not_null
+      - name: financial_level_2
+        data_type: text
+        description: "{{ doc('financial_level_2') }}"
+        tests:
+          - not_null
+      - name: budget_level_1
+        data_type: text
+        description: "{{ doc('budget_level_1') }}"
+        tests:
+          - not_null
+      - name: budget_level_2
+        data_type: text
+        description: "{{ doc('budget_level_2') }}"
+        tests:
+          - not_null
+      - name: budget_level_3
+        data_type: text
+        description: "{{ doc('budget_level_3') }}"
+        tests:
+          - not_null
+      - name: metric
+        data_type: text
+        description: "One of opening_balance, apport, gain or balance. Each period appears once per metric."
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["opening_balance", "apport", "gain", "balance"]
+      - name: value
+        data_type: double precision
+        description: >-
+          Amount of the metric in fiat for the period. Opening is the balance at the start
+          of the period, apport and gain are flows during the period, and balance is the
+          period-end balance.
+        tests:
+          - not_null
   - name: agg_inv__yield_periods
     description: >
       Monthly, quarterly, and yearly yield by budget levels 1, 2, and 3, plus
       Portfolio yield, per currency. Every aggregation level includes a Portfolio
-      member row (the total across all budgets) with budget_level_3 = 'Portfolio'. Yield is period interest divided by the
+      member row (the total across all budgets) with budget_level_3 = 'Portfolio'.
+      Yield is period interest divided by the
       Modified Dietz average balance (opening balance plus flow-weighted
       external flows), so deposits and withdrawals do not distort it. Yield
       is null when the average balance is below the currency floor (EUR/USD
@@ -29,7 +111,9 @@ models:
         data_type: text
       - name: days_observed
         data_type: integer
-        description: "Observed days in the period: from the later of period start and first data date, to the earlier of period end and latest data date"
+        description: >-
+          Observed days in the period: from the later of period start and first data date,
+          to the earlier of period end and latest data date
       - name: avg_balance
         data_type: double precision
         description: "Modified Dietz average balance (denominator of yield)"
@@ -75,10 +159,14 @@ models:
         data_type: text
       - name: days_observed
         data_type: integer
-        description: "Observed days in the window: from the later of window start and first data date, to the earlier of period end and latest data date"
+        description: >-
+          Observed days in the window: from the later of window start and first data date,
+          to the earlier of period end and latest data date
       - name: avg_balance
         data_type: double precision
-        description: "Modified Dietz average balance (denominator of yield); for cumulative rows, the days-weighted average of the period average balances"
+        description: >-
+          Modified Dietz average balance (denominator of yield); for cumulative rows, the
+          days-weighted average of the period average balances
       - name: interest
         data_type: numeric
       - name: yield
