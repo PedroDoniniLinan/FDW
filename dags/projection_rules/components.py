@@ -16,6 +16,8 @@ Kids
 """
 import re
 
+from projection_rules.mortgage import simulate as simulate_mortgage
+
 FIRST_YEAR = 2024
 _NAME = re.compile(r'\$([a-zA-Z_][a-zA-Z0-9_]*)')
 
@@ -179,6 +181,65 @@ def events(spec, n, params):
     return out
 
 
+def december_adjustments(spec, n, params):
+    """A yearly amount from an input dict {year: amount}, placed in December of that year."""
+    out = [0.0] * n
+    for year, amount in (params.get(spec['input']) or {}).items():
+        k = month_index(f'{int(year)}-12', params)
+        if 0 <= k < n:
+            out[k] += value(amount, params)
+    return out
+
+
+def _mortgage_rows(params):
+    return simulate_mortgage(
+        principal=params['mortgage_principal'],
+        total_years=params['mortgage_years'],
+        interest_rates=params['mortgage_rates'],
+        early_repayments=params['mortgage_early_repayments'],
+        start_year=int(params['house_year']),
+    )
+
+
+def mortgage(spec, n, params):
+    """Installments + early repayments + fees from the mortgage schedule (mortgage.py), by calendar month.
+
+    Payment 1 is in May of house_year. The schedule stops when the loan is repaid.
+    """
+    out = [0.0] * n
+    for row in _mortgage_rows(params):
+        k = month_index(f"{row['calendar_year']}-{row['calendar_month']:02d}", params)
+        if 0 <= k < n:
+            out[k] += float(row['total_monthly_payment'])
+    return out
+
+
+def mortgage_insurance(spec, n, params):
+    """Mortgage insurance, paid with each installment while the loan is outstanding.
+
+    The annual cost starts at 12 x `mortgage_insurance_initial` in the first loan year and rises in equal
+    yearly steps. `mortgage_insurance_average` is the average annual cost over the whole loan. With equal
+    steps the average is (first + last) / 2, so the last loan year costs 2 x average - first.
+    Monthly amount = annual cost / 12.
+    """
+    years = int(params['mortgage_years'])
+    first = float(params['mortgage_insurance_initial']) * 12
+    average = float(params['mortgage_insurance_average'])
+    last = 2 * average - first
+    if last < 0:
+        raise ValueError(f'mortgage_insurance_average {average} is below half the first-year cost '
+                         f'({first / 2}); the rising cost would go negative')
+    out = [0.0] * n
+    for row in _mortgage_rows(params):
+        k = month_index(f"{row['calendar_year']}-{row['calendar_month']:02d}", params)
+        if not 0 <= k < n:
+            continue
+        loan_year = (row['month_number'] - 1) // 12          # 0 = first loan year
+        step = 1.0 if years == 1 else loan_year / (years - 1)
+        out[k] += (first + (last - first) * step) / 12
+    return out
+
+
 def _one_child_stages(child, spec, n, params):
     if params[child + '_birth'] is None:
         return [0.0] * n
@@ -253,7 +314,10 @@ def child_events(spec, n, params):
 EVALUATORS = {
     'recurring': recurring,
     'events': events,
+    'december_adjustments': december_adjustments,
     'child_stages': child_stages,
     'child_events': child_events,
     'car': car,
+    'mortgage': mortgage,
+    'mortgage_insurance': mortgage_insurance,
 }

@@ -175,10 +175,10 @@ melted as (
     from keyed as k
     cross join lateral (
         values
-            ('opening_balance', k.opening_balance),
-            ('apport', k.apport),
-            ('gain', k.gain),
-            ('balance', k.balance)
+            ('0_opening_balance', k.opening_balance),
+            ('1_apport', k.apport),
+            ('2_gain', k.gain),
+            ('3_balance', k.balance)
     ) as m (metric, value)
     where k.balance is not null
         and (k.balance != 0 or k.opening_balance != 0 or k.apport != 0 or k.gain != 0)

@@ -14,13 +14,13 @@ Conventions
   'house_by_deadline' / 'no_house_by_deadline' = house bought by / not bought by `house_deadline_year`.
 - `scale`: multiply by a factor from a given month (for example the IRS change from 2033-08).
 - `leave`: share of pay lost to a child's birth leave (profile in LEAVE_PROFILE).
+- `mortgage`: installments, early repayments and fees from mortgage.py (inputs `mortgage_*`).
+- `december_adjustments`: input {year: amount}, added in December of each year (Income / Other / Adjustment).
 
 Category keys are (transaction_type, budget_level, level_2), as used in bronze.projections_generated.
 
 Derived values (rent switch-over, rent 3 amount, IRS factor, kid birth months) are in derive(), below.
 """
-
-import math
 
 # ---------------------------------------------------------------------------
 # Inputs. Scenario files override these by name.
@@ -30,16 +30,15 @@ BASE = {
     'salary_inflation': 0.02,
     'rent_inflation': 0.03,
     'expense_inflation': 0.03,
-    'ir_inflation': 0.12,
     'irs_change': 1 - 0.51 / 0.69,          # share of salary lost after the IRS change
     # child: birth year, or None if there is no child. The child is born in kid_birth_month of that year.
     'child_birth_year': 2029,
     'kid_birth_month': 8,                    # August: every yearly kid cost is paid in this month
-    'kid_stop_age': 22,                      # kid costs stop at this age (years)
+    'kid_stop_age': 25,                      # kid costs stop at this age (years)
     # salary and work
     'salary_1': 3000, 'salary_2': 2835, 'salary_3': 7200 / 1.15,
     'salary_4': 7200 / 1.15 * (1 - 0.214 * 0.7),
-    'teaching': 800,
+    'teaching': 1200,
     'retirement_year': 2062,                 # last working year
     # housing
     'rent_1': 1000, 'rent_2': 900, 'rent_3': 1050,
@@ -48,12 +47,34 @@ BASE = {
     'house_deadline_year': 2027,             # no house by this year: the 3rd move cost replaces the house move
     'move_3': 800,                           # 3rd move (used instead of the house move, see above)
     'liquidation_min_downpayment': 70000,    # house liquidation applies only above this downpayment
-    'house_value': 729697,                   # house price used for the years of payments
-    'downpayment': 63000,
-    'monthly_payment': 1388,
+    'downpayment': 63000,                    # paid in April of house_year
+    # mortgage (mortgage.py): payment 1 is May of house_year. Rate and repayment offsets are calendar years
+    # from house_year. Repayments are in January. These are defaults: scenarios override them.
+    'mortgage_principal': 288000,
+    'mortgage_years': 40,
+    'mortgage_rates': [
+        {'annual_rate': 0.0295, 'start_year_offset': 0},
+        {'annual_rate': 0.03437, 'start_year_offset': 1},
+        {'annual_rate': 0.032, 'start_year_offset': 5},
+        {'annual_rate': 0.035, 'start_year_offset': 10},
+    ],
+    'mortgage_early_repayments': [(6, 10)],
+    # mortgage insurance: monthly amount in the first loan year, and the yearly amount averaged over the
+    # whole loan. The yearly cost rises in equal steps, so the last loan year is set by the average.
+    # Placeholders: set the real values.
+    'mortgage_insurance_initial': 0,         # monthly, first loan year
+    'mortgage_insurance_average': 0,         # yearly, average over all loan years
     'land_year': 2029,
     'land_value': 300000 / 7,
-    'fgts': 50000 / 7 + 3300,                # received July 2026
+    'fgts': 50000 / 7,                # received July 2026
+    # one-off income adjustments: {year: amount}, added in December of that year (category Income / Other /
+    # Adjustment). Use a negative amount to take money out. Scenarios can override the whole dict.
+    # Example: {2030: 5000, 2035: -2000}
+    'december_adjustments': {
+        2024: 8000,
+        2025: 7500,
+        2026: 3000,
+    },
     # car: purchase year (bought in January), or None if there is no car
     'car_year': 2028,
     'car_downpayment': 18000, 'car_monthly': 0, 'car_monthly_months': 11,
@@ -68,22 +89,191 @@ BASE = {
     'self_care_kid': 20, 'self_care_kid_high': 100,
 }
 
+RATE_1_1 = 0.0303
+RATE_2_1 = 0.048
+RATE_3_1 = 0.038
+RATE_4_1 = 0.022
+RATE_5_1 = 0.035
+
+RATE_1_2 = 0.035
+RATE_2_2 = 0.062
+RATE_3_2 = 0.052
+RATE_4_2 = 0.032
+RATE_5_2 = 0.045
+
 # Scenarios: each is a sparse dict of BASE names -> values that differ from BASE.
-# The key is the simulation_set id the scenario produces (derived from the inputs, see projector.scenario_id).
-# These are the 12 sets in bronze.projections (prod).
+# The key is the simulation_set (text) the scenario's rows carry in bronze.projections.
 SCENARIOS = {
-    '32634029620': {'house_value': 729697.0, 'house_year': 2032},
-    '27004032361': {'car_year': 2027, 'downpayment': 0.0, 'expense_inflation': 0.02, 'house_value': 625991.0, 'ir_inflation': 0.1, 'land_year': 2032, 'monthly_payment': 1304.0, 'rent_inflation': 0.0216, 'retirement_year': 2036, 'salary_inflation': 0.025},
-    '27004032381': {'car_year': 2027, 'downpayment': 0.0, 'expense_inflation': 0.02, 'house_value': 625991.0, 'ir_inflation': 0.1, 'land_year': 2032, 'monthly_payment': 1304.0, 'rent_inflation': 0.0216, 'retirement_year': 2038, 'salary_inflation': 0.025},
-    '27004029560': {'downpayment': 0.0, 'house_value': 625991.0, 'monthly_payment': 1304.0, 'retirement_year': 2056},
-    '27004029650': {'downpayment': 0.0, 'house_value': 625991.0, 'monthly_payment': 1304.0, 'retirement_year': 2065},
-    '27534032381': {'car_year': 2027, 'downpayment': 53000.0, 'expense_inflation': 0.02, 'house_value': 581064.0, 'ir_inflation': 0.1, 'land_year': 2032, 'monthly_payment': 1100.0, 'rent_inflation': 0.0216, 'retirement_year': 2038, 'salary_inflation': 0.025},
-    '27534032401': {'car_year': 2027, 'downpayment': 53000.0, 'expense_inflation': 0.02, 'house_value': 581064.0, 'ir_inflation': 0.1, 'land_year': 2032, 'monthly_payment': 1100.0, 'rent_inflation': 0.0216, 'retirement_year': 2040, 'salary_inflation': 0.025},
-    '27534029580': {'downpayment': 53000.0, 'house_value': 581064.0, 'monthly_payment': 1100.0, 'retirement_year': 2058},
-    '27534029620': {'downpayment': 53000.0, 'house_value': 581064.0, 'monthly_payment': 1100.0},
-    '32634035381': {'car_year': 2027, 'expense_inflation': 0.02, 'house_value': 729697.0, 'house_year': 2032, 'ir_inflation': 0.1, 'land_year': 2035, 'rent_inflation': 0.0216, 'retirement_year': 2038, 'salary_inflation': 0.025},
-    '32634035401': {'car_year': 2027, 'expense_inflation': 0.02, 'house_value': 729697.0, 'house_year': 2032, 'ir_inflation': 0.1, 'land_year': 2035, 'rent_inflation': 0.0216, 'retirement_year': 2040, 'salary_inflation': 0.025},
-    '32634029580': {'house_value': 729697.0, 'house_year': 2032, 'retirement_year': 2058},
+    # 4%: no early repayment (balance runs out around 2092, no feasible plan found under the 30% rule)
+    'I4%|R2|1|E10%|R77|0': {
+        'car_year': 2028, 'downpayment': 34800, 'land_year': 2032, 'rent_inflation': 0.02605, 'retirement_year': 2077,
+        'mortgage_principal': 288000,
+        'mortgage_years': 40,
+        'mortgage_rates': [
+            {'annual_rate': 0.0295, 'start_year_offset': 0},
+            {'annual_rate': (RATE_1_2+0.0065), 'start_year_offset': 1},
+            {'annual_rate': (RATE_2_2+0.0065), 'start_year_offset': 6},
+            {'annual_rate': (RATE_3_2+0.0065), 'start_year_offset': 10},
+            {'annual_rate': (RATE_4_2+0.0065), 'start_year_offset': 20},
+            {'annual_rate': (RATE_5_2+0.0065), 'start_year_offset': 30},
+        ],
+        'mortgage_insurance_initial': (50.14+27.55),
+        'mortgage_insurance_average': (1586.32+330.6),
+        'mortgage_early_repayments': [],
+    },
+    # 5%: no early repayment
+    'I5%|R2|1|E10%|R77|0': {
+        'car_year': 2028, 'downpayment': 34800, 'land_year': 2032, 'rent_inflation': 0.02605, 'retirement_year': 2077,
+        'mortgage_principal': 288000,
+        'mortgage_years': 40,
+        'mortgage_rates': [
+            {'annual_rate': 0.0295, 'start_year_offset': 0},
+            {'annual_rate': (RATE_1_2+0.0065), 'start_year_offset': 1},
+            {'annual_rate': (RATE_2_2+0.0065), 'start_year_offset': 6},
+            {'annual_rate': (RATE_3_2+0.0065), 'start_year_offset': 10},
+            {'annual_rate': (RATE_4_2+0.0065), 'start_year_offset': 20},
+            {'annual_rate': (RATE_5_2+0.0065), 'start_year_offset': 30},
+        ],
+        'mortgage_insurance_initial': (50.14+27.55),
+        'mortgage_insurance_average': (1586.32+330.6),
+        'mortgage_early_repayments': [],
+    },
+    # 5%: best plan found (30% rule): 30k in 2029, 20k in 2032, 60k in 2033, 40k in 2034
+    'I5%|R2|1|E10%|R77|1': {
+        'car_year': 2028, 'downpayment': 34800, 'land_year': 2032, 'rent_inflation': 0.02605, 'retirement_year': 2077,
+        'mortgage_principal': 288000,
+        'mortgage_years': 40,
+        'mortgage_rates': [
+            {'annual_rate': 0.0295, 'start_year_offset': 0},
+            {'annual_rate': (RATE_1_2+0.0065), 'start_year_offset': 1},
+            {'annual_rate': (RATE_2_2+0.0065), 'start_year_offset': 6},
+            {'annual_rate': (RATE_3_2+0.0065), 'start_year_offset': 10},
+            {'annual_rate': (RATE_4_2+0.0065), 'start_year_offset': 20},
+            {'annual_rate': (RATE_5_2+0.0065), 'start_year_offset': 30},
+        ],
+        'mortgage_insurance_initial': (50.14+27.55),
+        'mortgage_insurance_average': (1586.32+330.6),
+        'mortgage_early_repayments': [(2, 30000), (5, 20000), (6, 60000), (7, 40000)],
+    },
+    # 6%: no early repayment
+    'I6%|R2|1|E10%|R76|0': {
+        'car_year': 2028, 'downpayment': 34800, 'land_year': 2032, 'rent_inflation': 0.02605, 'retirement_year': 2076,
+        'mortgage_principal': 288000,
+        'mortgage_years': 40,
+        'mortgage_rates': [
+            {'annual_rate': 0.0295, 'start_year_offset': 0},
+            {'annual_rate': (RATE_1_2+0.0065), 'start_year_offset': 1},
+            {'annual_rate': (RATE_2_2+0.0065), 'start_year_offset': 6},
+            {'annual_rate': (RATE_3_2+0.0065), 'start_year_offset': 10},
+            {'annual_rate': (RATE_4_2+0.0065), 'start_year_offset': 20},
+            {'annual_rate': (RATE_5_2+0.0065), 'start_year_offset': 30},
+        ],
+        'mortgage_insurance_initial': (50.14+27.55),
+        'mortgage_insurance_average': (1586.32+330.6),
+        'mortgage_early_repayments': [],
+    },
+    # 6%: best plan found (30% rule): 20k in 2032, 80k in 2033, 60k in 2035, 80k in 2057
+    'I6%|R2|1|E10%|R76|1': {
+        'car_year': 2028, 'downpayment': 34800, 'land_year': 2032, 'rent_inflation': 0.02605, 'retirement_year': 2076,
+        'mortgage_principal': 288000,
+        'mortgage_years': 40,
+        'mortgage_rates': [
+            {'annual_rate': 0.0295, 'start_year_offset': 0},
+            {'annual_rate': (RATE_1_2+0.0065), 'start_year_offset': 1},
+            {'annual_rate': (RATE_2_2+0.0065), 'start_year_offset': 6},
+            {'annual_rate': (RATE_3_2+0.0065), 'start_year_offset': 10},
+            {'annual_rate': (RATE_4_2+0.0065), 'start_year_offset': 20},
+            {'annual_rate': (RATE_5_2+0.0065), 'start_year_offset': 30},
+        ],
+        'mortgage_insurance_initial': (50.14+27.55),
+        'mortgage_insurance_average': (1586.32+330.6),
+        'mortgage_early_repayments': [(5, 20000), (6, 80000), (8, 60000), (30, 80000)],
+    },
+    # 4%: single 10k payment in 2033
+    'I4%|R2|1|E10%|R77|1': {
+        'car_year': 2028, 'downpayment': 34800, 'land_year': 2032, 'rent_inflation': 0.02605, 'retirement_year': 2077,
+        'mortgage_principal': 288000,
+        'mortgage_years': 40,
+        'mortgage_rates': [
+            {'annual_rate': 0.0295, 'start_year_offset': 0},
+            {'annual_rate': (RATE_1_2+0.0065), 'start_year_offset': 1},
+            {'annual_rate': (RATE_2_2+0.0065), 'start_year_offset': 6},
+            {'annual_rate': (RATE_3_2+0.0065), 'start_year_offset': 10},
+            {'annual_rate': (RATE_4_2+0.0065), 'start_year_offset': 20},
+            {'annual_rate': (RATE_5_2+0.0065), 'start_year_offset': 30},
+        ],
+        'mortgage_insurance_initial': (50.14+27.55),
+        'mortgage_insurance_average': (1586.32+330.6),
+        'mortgage_early_repayments': [(6, 10000)],
+    },
+    # 5%: single 10k payment in 2033
+    'I5%|R2|1|E10%|R77|2': {
+        'car_year': 2028, 'downpayment': 34800, 'land_year': 2032, 'rent_inflation': 0.02605, 'retirement_year': 2077,
+        'mortgage_principal': 288000,
+        'mortgage_years': 40,
+        'mortgage_rates': [
+            {'annual_rate': 0.0295, 'start_year_offset': 0},
+            {'annual_rate': (RATE_1_2+0.0065), 'start_year_offset': 1},
+            {'annual_rate': (RATE_2_2+0.0065), 'start_year_offset': 6},
+            {'annual_rate': (RATE_3_2+0.0065), 'start_year_offset': 10},
+            {'annual_rate': (RATE_4_2+0.0065), 'start_year_offset': 20},
+            {'annual_rate': (RATE_5_2+0.0065), 'start_year_offset': 30},
+        ],
+        'mortgage_insurance_initial': (50.14+27.55),
+        'mortgage_insurance_average': (1586.32+330.6),
+        'mortgage_early_repayments': [(6, 10000)],
+    },
+    # 6%: single 10k payment in 2033
+    'I6%|R2|1|E10%|R76|2': {
+        'car_year': 2028, 'downpayment': 34800, 'land_year': 2032, 'rent_inflation': 0.02605, 'retirement_year': 2076,
+        'mortgage_principal': 288000,
+        'mortgage_years': 40,
+        'mortgage_rates': [
+            {'annual_rate': 0.0295, 'start_year_offset': 0},
+            {'annual_rate': (RATE_1_2+0.0065), 'start_year_offset': 1},
+            {'annual_rate': (RATE_2_2+0.0065), 'start_year_offset': 6},
+            {'annual_rate': (RATE_3_2+0.0065), 'start_year_offset': 10},
+            {'annual_rate': (RATE_4_2+0.0065), 'start_year_offset': 20},
+            {'annual_rate': (RATE_5_2+0.0065), 'start_year_offset': 30},
+        ],
+        'mortgage_insurance_initial': (50.14+27.55),
+        'mortgage_insurance_average': (1586.32+330.6),
+        'mortgage_early_repayments': [(6, 10000)],
+    },
+    # 8%: no early repayment
+    'I8%|R2|1|E10%|R54|0': {
+        'car_year': 2028, 'downpayment': 34800, 'land_year': 2032, 'rent_inflation': 0.02605, 'retirement_year': 2054,
+        'mortgage_principal': 288000,
+        'mortgage_years': 40,
+        'mortgage_rates': [
+            {'annual_rate': 0.0295, 'start_year_offset': 0},
+            {'annual_rate': (RATE_1_2+0.0065), 'start_year_offset': 1},
+            {'annual_rate': (RATE_2_2+0.0065), 'start_year_offset': 6},
+            {'annual_rate': (RATE_3_2+0.0065), 'start_year_offset': 10},
+            {'annual_rate': (RATE_4_2+0.0065), 'start_year_offset': 20},
+            {'annual_rate': (RATE_5_2+0.0065), 'start_year_offset': 30},
+        ],
+        'mortgage_insurance_initial': (50.14+27.55),
+        'mortgage_insurance_average': (1586.32+330.6),
+        'mortgage_early_repayments': [],
+    },
+    # 8%: best plan found: single 10k payment in 2034
+    'I8%|R2|1|E10%|R54|1': {
+        'car_year': 2028, 'downpayment': 34800, 'land_year': 2032, 'rent_inflation': 0.02605, 'retirement_year': 2054,
+        'mortgage_principal': 288000,
+        'mortgage_years': 40,
+        'mortgage_rates': [
+            {'annual_rate': 0.0295, 'start_year_offset': 0},
+            {'annual_rate': (RATE_1_2+0.0065), 'start_year_offset': 1},
+            {'annual_rate': (RATE_2_2+0.0065), 'start_year_offset': 6},
+            {'annual_rate': (RATE_3_2+0.0065), 'start_year_offset': 10},
+            {'annual_rate': (RATE_4_2+0.0065), 'start_year_offset': 20},
+            {'annual_rate': (RATE_5_2+0.0065), 'start_year_offset': 30},
+        ],
+        'mortgage_insurance_initial': (50.14+27.55),
+        'mortgage_insurance_average': (1586.32+330.6),
+        'mortgage_early_repayments': [(7, 10000)],
+    },
 }
 
 # ---------------------------------------------------------------------------
@@ -129,6 +319,10 @@ MODEL = {
          'start': '$land_year', 'end': '$land_year_end',
          'growth': {'rate': 'land_growth', 'from': '2028-01', 'every': 12}},
     ],
+    ('Income', 'Other', 'Adjustment'): [
+        # any amount in December of any year, from the december_adjustments input
+        {'name': 'december_adjustments', 'type': 'december_adjustments', 'input': 'december_adjustments'},
+    ],
     ('Expenses', 'Shared', 'Domestic Goods & Services'): [
         # Dec maintenance, 500 while living before the house year, 1000 after it
         {'name': 'maintenance', 'type': 'recurring', 'amount': 500, 'start': '2024-12', 'months': [12],
@@ -148,29 +342,25 @@ MODEL = {
     ('Expenses', 'Shared', 'House'): [
         {'name': 'down_payment', 'type': 'recurring', 'amount': '$downpayment', 'start': '$house_year',
          'end': '$house_year_end', 'months': [4]},
-        {'name': 'payments_house_year', 'type': 'recurring', 'amount': '$monthly_payment',
-         'start': '$house_year', 'end': '$house_year_end', 'months': [5, 6, 7, 8, 9, 10, 11, 12]},
-        {'name': 'payments_after', 'type': 'recurring', 'amount': '$monthly_payment',
-         'start': '$house_year_end', 'end': '$house_payoff_year'},
+        # installments, early repayments and their fees, from the mortgage schedule (see mortgage.py)
+        {'name': 'mortgage', 'type': 'mortgage'},
+        # mortgage insurance, rising each loan year (see components.mortgage_insurance)
+        {'name': 'mortgage_insurance', 'type': 'mortgage_insurance'},
     ],
     ('Expenses', 'Shared', 'Taxes & Fees'): [
         {'name': 'legal', 'type': 'recurring', 'amount': '840/5', 'start': '2024-01', 'months': [1],
          'growth': {'rate': 'expense_inflation', 'from': '2026-01', 'every': 24}},
         {'name': 'legal_high', 'type': 'recurring', 'amount': 840, 'start': '2024-01', 'every': 48,
-         'growth': {'rate': 'ir_inflation', 'from': '2028-01', 'every': 48}},
+         'growth': {'rate': 'expense_inflation', 'from': '2028-01', 'every': 48}},
         # house liquidation, paid in the purchase month (April of the house year), only with a downpayment
         # above liquidation_min_downpayment
         {'name': 'house_liquidation', 'type': 'recurring', 'amount': 8700, 'start': '$house_year',
          'end': '$house_year_end', 'months': [4], 'gates': ['downpayment_over_threshold']},
         {'name': 'trx_fees', 'type': 'recurring', 'amount': 200, 'start': '2024-01', 'months': [1],
-         'growth': {'rate': 'ir_inflation', 'from': '2026-01', 'every': 24}},
+         'growth': {'rate': 'expense_inflation', 'from': '2026-01', 'every': 24}},
         {'name': 'trx_fees_high', 'type': 'recurring', 'amount': 600, 'start': '2025-01', 'every': 36,
-         'growth': {'rate': 'ir_inflation', 'from': '2028-01', 'every': 36}},
-        {'name': 'ir', 'type': 'recurring', 'amount': 50, 'start': '2024-01', 'months': [1],
-         'growth': {'rate': 'ir_inflation', 'from': '2026-01', 'every': 24}},
+         'growth': {'rate': 'expense_inflation', 'from': '2028-01', 'every': 36}},
         {'name': 'ir_high_first', 'type': 'events', 'events': [('2024-01', 750)]},
-        {'name': 'ir_high', 'type': 'recurring', 'amount': 300, 'start': '2025-01', 'every': 36,
-         'growth': {'rate': 'ir_inflation', 'from': '2028-01', 'every': 36}},
         # yearly income-tax deduction on salary 3, paid in June while working
         {'name': 'irs_deduction', 'type': 'recurring', 'amount': '$salary_3*12*0.2*0.75*1.05',
          'start': '2027-06', 'every': 12, 'months': [6], 'gates': ['working'],
@@ -357,9 +547,6 @@ def derive(params):
     p['rent_3_amount'] = p['rent_3'] if p['house_year'] > deadline else 0
     p['land_year_end'] = p['land_year'] + 1
     p['house_year_end'] = p['house_year'] + 1
-    # years of house payments, rounded down
-    p['house_years'] = math.floor((p['house_value'] - p['downpayment']) / p['monthly_payment'] / 12)
-    p['house_payoff_year'] = p['house_year'] + p['house_years']
     # the child is born in the same fixed month (kid_birth_month); no birth year means no child
     year = p['child_birth_year']
     p['child_birth'] = None if year is None else f"{int(year)}-{int(p['kid_birth_month']):02d}"

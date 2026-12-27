@@ -37,15 +37,18 @@ Essentials,Essentials,Food,Supermarket,Carbs,Carbs
 Essentials,Essentials,Food,Supermarket,Bottled water,Bottled water
 Essentials,Essentials,Food,Supermarket,Beverages,Beverages
 Essentials,Essentials,Food,Supermarket,Protein,Frozen
+Essentials,Essentials,Food,Supermarket,Protein,Meat
 Essentials,Essentials,Food,Supermarket,Other Food,Seasoning
 Essentials,Essentials,Food,Supermarket,Other Food,Baking
-Essentials,Essentials,Food,Supermarket,Bathroom & Kitchen,Kitchenware
+Essentials,Essentials,Food,Supermarket,Other Food,Breakfast
+Essentials,Essentials,Food,Supermarket,Other Food,Other Food
 Essentials,Essentials,Food,Supermarket,Vegetables & Fruits,Fruits
 Essentials,Essentials,Food,Supermarket,Vegetables & Fruits,Vegetables
-Essentials,Essentials,Food,Supermarket,Protein,Meat
-Essentials,Essentials,Food,Supermarket,Other Food,Breakfast
+Essentials,Essentials,Food,Supermarket,Vegetables & Fruits,Vegetables & Fruits
 Essentials,Essentials,Food,Supermarket,Bathroom & Kitchen,Cleaning
 Essentials,Essentials,Food,Supermarket,Bathroom & Kitchen,Toiletteries
+Essentials,Essentials,Food,Supermarket,Bathroom & Kitchen,Kitchenware
+Essentials,Essentials,Food,Supermarket,Bathroom & Kitchen,Bathroom & Kitchen
 Essentials,Essentials,Food,Supermarket,Snacks,Snacks
 Discretionary,Discretionary,Travel,Tickets & Long Transport,Flight,Flight
 Discretionary,Discretionary D,Travel,Tickets & Long Transport,Flight,Flight D
@@ -71,10 +74,12 @@ Discretionary,Discretionary P,Clothes,Clothes P,Other P,Accessory P
 Discretionary,Discretionary P,Clothes,Clothes P,Clothes P,Clothes P
 Discretionary,Discretionary,Clothes,Clothes,Clothes,Clothes
 Discretionary,Discretionary P,Clothes,Clothes P,Shoes P,Shoes P
+Discretionary,Discretionary P,Clothes,Clothes P,Clothes P,Clothes D+P
 Discretionary,Discretionary P,Products & Services,Hobbies & Interests P,Figurines & Objects,Objects
 Discretionary,Discretionary P,Products & Services,Hobbies & Interests P,Figurines & Objects,Figurines
 Discretionary,Discretionary P,Products & Services,Hobbies & Interests P,Games,Games
 Discretionary,Discretionary P,Products & Services,Hobbies & Interests P,Peripherals P,Peripherals
+Discretionary,Discretionary P,Products & Services,Hobbies & Interests P,Peripherals P,Peripherals P
 Discretionary,Discretionary P,Products & Services,Hobbies & Interests P,Hardware,Hardware
 Discretionary,Discretionary P,Products & Services,Hobbies & Interests P,Phone P,Phone
 Discretionary,Discretionary P,Products & Services,Hobbies & Interests P,Phone P,Phone P
@@ -134,6 +139,7 @@ Discretionary,Discretionary D,Self-care,Variable care,Pharmacy,Pharmacy D
 Discretionary,Discretionary D,Self-care,Variable care,Pharmacy,Health D
 Discretionary,Discretionary D,Self-care,Regular care,Grooming,Estetic D
 Discretionary,Discretionary D,Self-care,Regular care,Grooming,Grooming D
+Discretionary,Discretionary D,Self-care,Regular care,Grooming,Grooming
 Discretionary,Discretionary P,Self-care,Variable care,Pharmacy,Pharmacy P
 Discretionary,Discretionary P,Self-care,Variable care,Pharmacy,Health P
 Discretionary,Discretionary P,Self-care,Regular care,Grooming,Estetic P

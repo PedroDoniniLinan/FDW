@@ -17,7 +17,8 @@ projected_balances as (
     select
         calendar_date,
         simulation_set,
-        interest
+        interest,
+        tax
     from {{ ref('fct_prj__balances_monthly') }}
 ),
 
@@ -92,10 +93,27 @@ monthly_interest as (
     group by 1, 2
 ),
 
+-- capital-gains tax on sold investments (see fct_prj__balances_monthly), an expense: negative amount
+monthly_taxes as (
+    select
+        date_trunc('month', calendar_date)::date as calendar_date,
+        simulation_set,
+        'Expenses'::text as transaction_type,
+        'Essentials'::text as financial_level_1,
+        'Taxes & Fees'::text as financial_level_2,
+        'Gov. Taxes'::text as budget_level_1,
+        'Capital gains tax'::text as budget_level_2,
+        -sum(tax) as amount
+    from projected_balances
+    group by 1, 2
+),
+
 unioned_transactions as (
     select * from monthly_projections
     union all
     select * from monthly_interest
+    union all
+    select * from monthly_taxes
 ),
 
 final as (

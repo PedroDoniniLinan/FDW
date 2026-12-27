@@ -29,7 +29,7 @@ final as (
         s.transaction_type,
         case
             when s.level_2 = 'House' then 'Home'
-            when s.level_2 = 'Other' then 'Other sources'
+            when s.level_2 in ('Other', 'Adjustment') then 'Other sources'
             else s.level_2
         end as budget_level_1,
         case

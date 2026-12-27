@@ -15,7 +15,7 @@ let
                     budget_level_2,
                     budget_level_3,
                     metric,
-                    value
+                    value::double precision as value
                 from gold.agg_inv__balance_movements_eop
             "
         ]

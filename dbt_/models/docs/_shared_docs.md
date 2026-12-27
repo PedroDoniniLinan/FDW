@@ -269,7 +269,8 @@ records, or identify when a specific row was last touched by a dbt run.
 
 {% docs simulation_set %}
 
-Identifier for a group of projection scenarios run together. Each simulation set
+Name of a projection scenario, stored as text (its key in `SCENARIOS` in
+`dags/projection_rules/model.py`, for example `10%/Mista 1 ano`). Each simulation set
 represents a distinct set of assumptions used to model future financial outcomes,
 allowing comparison between different projection runs.
 

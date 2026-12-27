@@ -57,7 +57,7 @@ transaction_rows as (
     select
         calendar_date,
         'Actuals' as label,
-        null::integer as simulation_set,
+        null::text as simulation_set,
         transaction_type,
         financial_level_1,
         financial_level_2,
